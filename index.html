@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>수전 날카로움 하자 설문 대시보드</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Noto Sans KR",
+          "Apple SD Gothic Neo", sans-serif;
+        background: #f5f4ef;
+        color: #1a1a18;
+        padding: 2rem;
+        line-height: 1.7;
+      }
+      .container {
+        max-width: 1000px;
+        margin: 0 auto;
+      }
+
+      h2 {
+        font-size: 18px;
+        font-weight: 500;
+        color: #1a1a18;
+      }
+      .section-title {
+        font-size: 13px;
+        font-weight: 500;
+        color: #5f5e5a;
+        margin-bottom: 12px;
+      }
+
+      /* 상단 헤더 */
+      .header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 24px;
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #e24b4a;
+        flex-shrink: 0;
+      }
+
+      /* 배지 */
+      .badge {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 500;
+        padding: 3px 10px;
+        border-radius: 20px;
+      }
+      .badge-danger {
+        background: #fcebeb;
+        color: #a32d2d;
+      }
+      .badge-warn {
+        background: #faeeda;
+        color: #854f0b;
+      }
+      .badge-info {
+        background: #e6f1fb;
+        color: #185fa5;
+      }
+
+      /* 지표 카드 */
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+      .metric-card {
+        background: #eae9e3;
+        border-radius: 8px;
+        padding: 1rem;
+      }
+      .metric-label {
+        font-size: 12px;
+        color: #5f5e5a;
+        margin-bottom: 4px;
+      }
+      .metric-value {
+        font-size: 28px;
+        font-weight: 500;
+      }
+      .metric-sub {
+        font-size: 12px;
+        color: #888780;
+        margin-top: 2px;
+      }
+
+      /* 일반 카드 */
+      .card {
+        background: #fff;
+        border: 0.5px solid rgba(0, 0, 0, 0.12);
+        border-radius: 12px;
+        padding: 1.25rem;
+      }
+
+      /* 2열 그리드 */
+      .grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin-bottom: 20px;
+      }
+
+      /* 차트 범례 */
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .legend-item {
+        font-size: 11px;
+        color: #5f5e5a;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .legend-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 2px;
+        display: inline-block;
+        flex-shrink: 0;
+      }
+
+      /* 워드클라우드 */
+      #wordcloud {
+        width: 100%;
+        height: 280px;
+        position: relative;
+        overflow: hidden;
+      }
+      #wordcloud span {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        white-space: nowrap;
+        font-weight: 500;
+        cursor: default;
+        transition: opacity 0.2s;
+      }
+      #wordcloud span:hover {
+        opacity: 0.65;
+      }
+
+      /* 댓글 */
+      .comment-item {
+        padding: 10px 12px;
+        border-radius: 8px;
+        border-left: 3px solid;
+        margin-bottom: 8px;
+        font-size: 13px;
+        line-height: 1.6;
+      }
+      .comment-danger {
+        background: #fcebeb;
+        border-color: #e24b4a;
+        color: #501313;
+      }
+      .comment-warn {
+        background: #faeeda;
+        border-color: #ef9f27;
+        color: #412402;
+      }
+      .comment-blue {
+        background: #e6f1fb;
+        border-color: #378add;
+        color: #042c53;
+      }
+      .who {
+        font-size: 11px;
+        opacity: 0.65;
+        margin-bottom: 3px;
+      }
+
+      /* 요청사항 박스 */
+      .request-box {
+        background: #fcebeb;
+        border: 0.5px solid #f7c1c1;
+        border-radius: 12px;
+        padding: 1.25rem;
+        margin-bottom: 24px;
+      }
+      .request-title {
+        font-size: 13px;
+        font-weight: 500;
+        color: #a32d2d;
+        margin-bottom: 10px;
+      }
+      .request-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        font-size: 13px;
+        color: #501313;
+      }
+      .request-item {
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+      }
+      .request-num {
+        font-weight: 500;
+        min-width: 18px;
+      }
+
+      /* 이미지 섹션 */
+      .img-section-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+      }
+      .img-section-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .add-btn {
+        font-size: 12px;
+        padding: 4px 12px;
+        border-radius: 8px;
+        border: 0.5px solid rgba(0, 0, 0, 0.25);
+        background: transparent;
+        color: #5f5e5a;
+        cursor: pointer;
+      }
+      .add-btn:hover {
+        background: #f0efe9;
+      }
+
+      #img-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+
+      .img-upload-zone {
+        border: 1.5px dashed rgba(0, 0, 0, 0.2);
+        border-radius: 12px;
+        background: #f5f4ef;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        height: 160px;
+        transition:
+          border-color 0.15s,
+          background 0.15s;
+        position: relative;
+        overflow: hidden;
+      }
+      .img-upload-zone:hover {
+        border-color: rgba(0, 0, 0, 0.4);
+        background: #eae9e3;
+      }
+      .img-upload-zone.drag-over {
+        border-color: #378add;
+        background: #e6f1fb55;
+      }
+      .img-upload-zone img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 10px;
+        position: absolute;
+        inset: 0;
+      }
+      .upload-icon {
+        font-size: 28px;
+        color: #888780;
+        margin-bottom: 6px;
+        line-height: 1;
+      }
+      .upload-label {
+        font-size: 13px;
+        color: #5f5e5a;
+      }
+      .upload-sub {
+        font-size: 11px;
+        color: #888780;
+        margin-top: 3px;
+      }
+      .remove-btn {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.5);
+        color: #fff;
+        border: none;
+        cursor: pointer;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 2;
+      }
+      .remove-btn:hover {
+        background: rgba(0, 0, 0, 0.75);
+      }
+
+      .divider {
+        border: none;
+        border-top: 0.5px solid rgba(0, 0, 0, 0.1);
+        margin: 14px 0;
+      }
+
+      @media (max-width: 700px) {
+        body {
+          padding: 1rem;
+        }
+        .metrics {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .grid-2 {
+          grid-template-columns: 1fr;
+        }
+        .request-grid {
+          grid-template-columns: 1fr;
+        }
+        #img-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <!-- 헤더 -->
+      <div class="header">
+        <div class="dot"></div>
+        <h2>수전 날카로움 하자 설문 대시보드</h2>
+        <span class="badge badge-danger">입주민 자체 조사</span>
+      </div>
+
+      <!-- 지표 카드 -->
+      <div class="metrics">
+        <div class="metric-card">
+          <div class="metric-label">총 투표 참여</div>
+          <div class="metric-value" style="color: #e24b4a">343표</div>
+          <div class="metric-sub">욕실 수전 날카로움</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">실제 부상 경험</div>
+          <div class="metric-value" style="color: #e24b4a">33표</div>
+          <div class="metric-sub">9.9% — 상해 사진 첨부</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">노심초사 중</div>
+          <div class="metric-value" style="color: #ba7517">255표</div>
+          <div class="metric-sub">76.6% — 항시 불안</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">주방 물튐 있음</div>
+          <div class="metric-value" style="color: #185fa5">295표</div>
+          <div class="metric-sub">88.3% of 334표</div>
+        </div>
+      </div>
+
+      <!-- 차트 2개 -->
+      <div class="grid-2" style="margin-bottom: 20px">
+        <div class="card">
+          <div class="section-title">욕실 수전 날카로운 개수 분포</div>
+          <div style="position: relative; height: 200px">
+            <canvas id="chart1"></canvas>
+          </div>
+          <div class="legend">
+            <span class="legend-item"
+              ><span class="legend-dot" style="background: #e24b4a"></span>3개
+              46.6%</span
+            >
+            <span class="legend-item"
+              ><span class="legend-dot" style="background: #f09595"></span>4개
+              23.6%</span
+            >
+            <span class="legend-item"
+              ><span class="legend-dot" style="background: #ef9f27"></span>2개
+              18.4%</span
+            >
+            <span class="legend-item"
+              ><span class="legend-dot" style="background: #c0dd97"></span>1개
+              4.4%</span
+            >
+            <span class="legend-item"
+              ><span class="legend-dot" style="background: #b4b2a9"></span
+              >없음/확인불가 7%</span
+            >
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-title">부상 경험 현황</div>
+          <div style="position: relative; height: 200px">
+            <canvas id="chart2"></canvas>
+          </div>
+          <div class="legend">
+            <span class="legend-item"
+              ><span class="legend-dot" style="background: #ba7517"></span
+              >노심초사 76.6%</span
+            >
+            <span class="legend-item"
+              ><span class="legend-dot" style="background: #e24b4a"></span>실제
+              상해 9.9%</span
+            >
+            <span class="legend-item"
+              ><span class="legend-dot" style="background: #639922"></span>없음
+              2.1%</span
+            >
+            <span class="legend-item"
+              ><span class="legend-dot" style="background: #b4b2a9"></span
+              >확인불가 11.4%</span
+            >
+          </div>
+        </div>
+      </div>
+
+      <!-- 워드클라우드 -->
+      <div class="card" style="margin-bottom: 20px">
+        <div class="section-title">댓글 핵심 키워드 구름</div>
+        <div id="wordcloud"></div>
+      </div>
+
+      <!-- 댓글 2열 -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-title" style="margin-bottom: 14px">
+            실제 부상 / 심각 댓글
+            <span class="badge badge-danger" style="margin-left: 6px"
+              >위험</span
+            >
+          </div>
+          <div class="comment-item comment-danger">
+            <div class="who">105ㅣ2505ㅣ바이린</div>
+            3월 9일 팔 베임 / 3월 14일 아이 등쪽 3곳 상처 (일부 패일 정도) → AS
+            접수 후 "교체 불가" 통보
+          </div>
+          <div class="comment-item comment-danger">
+            <div class="who">101ㅣ0805ㅣ허허</div>
+            생후 2개월 아이가 다쳤습니다. 너무 날카롭습니다.
+          </div>
+          <div class="comment-item comment-danger">
+            <div class="who">108ㅣ0705ㅣ도바뤼</div>
+            오늘 아이가 욕조 수전에 실제로 긁혔습니다.
+          </div>
+          <div class="comment-item comment-danger">
+            <div class="who">106ㅣ1407ㅣ링딩동</div>
+            일주일 전 세면대 수전에 찍힌 뒤 아무는 중입니다.
+          </div>
+          <div class="comment-item comment-danger">
+            <div class="who">105ㅣ1505ㅣ아마리88</div>
+            4일 전, 2일 전 두 번 피를 봤습니다. 흉기 같습니다.
+          </div>
+          <div class="comment-item comment-danger">
+            <div class="who">104ㅣ1701ㅣ달리</div>
+            세수하다 검지 긁혀서 피남. 이후 매번 조심조심 사용 중
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-title" style="margin-bottom: 14px">
+            강한 불만 / 시정 요구 댓글
+            <span class="badge badge-warn" style="margin-left: 6px">주의</span>
+          </div>
+          <div class="comment-item comment-warn">
+            <div class="who">106ㅣ0106ㅣ치즈</div>
+            안전을 원하면 개인이 교체해야 한다는 게 말이 안 됩니다.
+          </div>
+          <div class="comment-item comment-warn">
+            <div class="who">102ㅣ0502ㅣ재제태</div>
+            물만 켰다 껐다 할 수도 없고 하자입니다. 다른 제품으로 교환해줘야
+            합니다.
+          </div>
+          <div class="comment-item comment-warn">
+            <div class="who">108ㅣ1202ㅣ군간인</div>
+            하자접수 했는데 사진 첨부도 없이 완료처리 해놨습니다.
+          </div>
+          <div class="comment-item comment-warn">
+            <div class="who">103ㅣ2401ㅣ기멍태</div>
+            70일 된 아기를 씻기는데 발 다칠까봐 무서워요.
+          </div>
+          <div class="comment-item comment-warn">
+            <div class="who">105ㅣ1505ㅣ아마리88</div>
+            설치 담당자도 인지했을 텐데 왜 그냥 설치했는지 의문입니다.
+          </div>
+          <div class="comment-item comment-warn">
+            <div class="who">101ㅣ0906ㅣ쥬와빠</div>
+            입주민 모두 하나되어 시공사와 교체를 요구해야 합니다.
+          </div>
+          <hr class="divider" />
+          <div class="section-title" style="margin-bottom: 10px">
+            자비 교체 세대
+            <span class="badge badge-info" style="margin-left: 6px"
+              >비용 손실</span
+            >
+          </div>
+          <div class="comment-item comment-blue">
+            <div class="who">108ㅣ2107ㅣ라들러</div>
+            이미 주방/욕실 양쪽 수전 모두 교체하고 폐기했습니다.
+          </div>
+          <div class="comment-item comment-blue">
+            <div class="who">102ㅣ2106ㅣ왕만두</div>
+            너무 심해서 이미 교체했습니다.
+          </div>
+          <div class="comment-item comment-blue">
+            <div class="who">102ㅣ2206ㅣNecro</div>
+            이사 전이지만 교체해버렸습니다. 너무 심각합니다.
+          </div>
+        </div>
+      </div>
+
+      <!-- 요청사항 -->
+      <div class="request-box" style="margin-top: 20px">
+        <div class="request-title">
+          입주민 공식 요청사항 (105ㅣ2505ㅣ바이린 정리)
+        </div>
+        <div class="request-grid">
+          <div class="request-item">
+            <span class="request-num">①</span
+            ><span>안전 문제 발생 수전에 대해 전 세대 기준 점검 실시</span>
+          </div>
+          <div class="request-item">
+            <span class="request-num">②</span
+            ><span>날카로운 수전 → 라운드 처리된 안전 제품으로 교체</span>
+          </div>
+          <div class="request-item">
+            <span class="request-num">③</span
+            ><span>자비 교체 세대에 대한 비용 보상</span>
+          </div>
+          <div class="request-item">
+            <span class="request-num">④</span
+            ><span>초기 안내와 실제 시공 불일치에 대한 공식 설명 요구</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 이미지 업로드 섹션 -->
+      <div class="card">
+        <div class="img-section-header">
+          <div class="img-section-left">
+            <div class="section-title" style="margin-bottom: 0">
+              수전 상태 사진 증거
+            </div>
+            <span class="badge badge-danger">첨부 사진</span>
+          </div>
+        </div>
+        <div id="img-grid">
+          <div class="img-upload-zone">
+            <img src="img/01.jpg" alt="첨부 사진" />
+          </div>
+          <div class="img-upload-zone">
+            <img src="img/02.jpg" alt="첨부 사진" />
+          </div>
+          <div class="img-upload-zone">
+            <img src="img/03.jpg" alt="첨부 사진" />
+          </div>
+          <div class="img-upload-zone">
+            <img src="img/04.jpg" alt="첨부 사진" />
+          </div>
+          <div class="img-upload-zone">
+            <img src="img/05.jpg" alt="첨부 사진" />
+          </div>
+          <div class="img-upload-zone">
+            <img src="img/06.jpg" alt="첨부 사진" />
+          </div>
+          <div class="img-upload-zone">
+            <img src="img/07.jpg" alt="첨부 사진" />
+          </div>
+          <div class="img-upload-zone">
+            <img src="img/08.jpg" alt="첨부 사진" />
+          </div>
+          <div class="img-upload-zone">
+            <img src="img/09.jpg" alt="첨부 사진" />
+          </div>
+          <div class="img-upload-zone">
+            <img src="img/10.jpg" alt="첨부 사진" />
+          </div>
+          <div class="img-upload-zone">
+            <img src="img/11.jpg" alt="첨부 사진" />
+          </div>
+          <div class="img-upload-zone">
+            <img src="img/12.jpg" alt="첨부 사진" />
+          </div>
+          <div class="img-upload-zone">
+            <img src="img/13.jpg" alt="첨부 사진" />
+          </div>
+          <div class="img-upload-zone">
+            <img src="img/14.jpg" alt="첨부 사진" />
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- /container -->
+
+    <script>
+      /* ── 차트 ── */
+      new Chart(document.getElementById("chart1"), {
+        type: "doughnut",
+        data: {
+          labels: [
+            "3개 문제",
+            "4개 문제",
+            "2개 문제",
+            "1개 문제",
+            "없음",
+            "확인불가",
+          ],
+          datasets: [
+            {
+              data: [160, 81, 63, 15, 3, 21],
+              backgroundColor: [
+                "#e24b4a",
+                "#f09595",
+                "#ef9f27",
+                "#c0dd97",
+                "#9fe1cb",
+                "#b4b2a9",
+              ],
+              borderWidth: 0,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "65%",
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: { label: (ctx) => ` ${ctx.label}: ${ctx.raw}표` },
+            },
+          },
+        },
+      });
+      new Chart(document.getElementById("chart2"), {
+        type: "doughnut",
+        data: {
+          labels: ["노심초사", "실제 상해", "없음", "확인불가"],
+          datasets: [
+            {
+              data: [255, 33, 7, 38],
+              backgroundColor: ["#ba7517", "#e24b4a", "#639922", "#b4b2a9"],
+              borderWidth: 0,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "65%",
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: { label: (ctx) => ` ${ctx.label}: ${ctx.raw}표` },
+            },
+          },
+        },
+      });
+
+      /* ── 워드클라우드 ── */
+      const words = [
+        { text: "날카로워요", size: 40, color: "#e24b4a" },
+        { text: "수전", size: 36, color: "#e24b4a" },
+        { text: "흉기", size: 32, color: "#a32d2d" },
+        { text: "노심초사", size: 30, color: "#ba7517" },
+        { text: "아이", size: 28, color: "#d85a30" },
+        { text: "상해", size: 26, color: "#a32d2d" },
+        { text: "교체", size: 24, color: "#3b6d11" },
+        { text: "세면대", size: 24, color: "#185fa5" },
+        { text: "욕조", size: 22, color: "#185fa5" },
+        { text: "피", size: 22, color: "#e24b4a" },
+        { text: "불안", size: 20, color: "#ba7517" },
+        { text: "물튐", size: 20, color: "#185fa5" },
+        { text: "하자접수", size: 19, color: "#854f0b" },
+        { text: "안방욕실", size: 18, color: "#534ab7" },
+        { text: "라운드처리", size: 18, color: "#534ab7" },
+        { text: "긁혔어요", size: 18, color: "#e24b4a" },
+        { text: "베임", size: 17, color: "#a32d2d" },
+        { text: "공용욕실", size: 17, color: "#534ab7" },
+        { text: "조심", size: 17, color: "#888780" },
+        { text: "샤워기잔수", size: 16, color: "#185fa5" },
+        { text: "교환요구", size: 16, color: "#3b6d11" },
+        { text: "뾰족", size: 16, color: "#e24b4a" },
+        { text: "모서리", size: 16, color: "#d85a30" },
+        { text: "입주전", size: 15, color: "#888780" },
+        { text: "시공사", size: 15, color: "#3b6d11" },
+        { text: "부상", size: 15, color: "#a32d2d" },
+        { text: "피부손상", size: 14, color: "#a32d2d" },
+        { text: "무서워요", size: 14, color: "#ba7517" },
+        { text: "칼각", size: 14, color: "#e24b4a" },
+        { text: "쓰라려", size: 14, color: "#d85a30" },
+        { text: "완료처리", size: 14, color: "#854f0b" },
+        { text: "자비교체", size: 14, color: "#3b6d11" },
+        { text: "출수구", size: 13, color: "#185fa5" },
+        { text: "욕조수전", size: 13, color: "#185fa5" },
+        { text: "안전", size: 13, color: "#3b6d11" },
+        { text: "아기", size: 13, color: "#d85a30" },
+        { text: "이음새", size: 13, color: "#888780" },
+        { text: "형평성", size: 13, color: "#534ab7" },
+        { text: "설비팀", size: 12, color: "#888780" },
+        { text: "교체불가", size: 12, color: "#a32d2d" },
+        { text: "손잡이", size: 12, color: "#5f5e5a" },
+        { text: "샌딩", size: 12, color: "#888780" },
+        { text: "등긁힘", size: 12, color: "#e24b4a" },
+        { text: "패임", size: 12, color: "#a32d2d" },
+        { text: "비용보상", size: 12, color: "#3b6d11" },
+        { text: "모델하우스", size: 12, color: "#534ab7" },
+        { text: "증거품", size: 11, color: "#888780" },
+        { text: "입주민", size: 11, color: "#5f5e5a" },
+        { text: "세수", size: 11, color: "#888780" },
+        { text: "손꼭지", size: 11, color: "#5f5e5a" },
+      ];
+
+      function placeWords() {
+        const container = document.getElementById("wordcloud");
+        container.innerHTML = "";
+        const W = container.offsetWidth || 800;
+        const H = 280;
+        const placed = [];
+        function overlaps(a, b) {
+          return !(
+            a.x2 < b.x1 - 6 ||
+            a.x1 > b.x2 + 6 ||
+            a.y2 < b.y1 - 4 ||
+            a.y1 > b.y2 + 4
+          );
+        }
+        const tmp = document.createElement("span");
+        tmp.style.cssText =
+          "position:absolute;visibility:hidden;white-space:nowrap;font-weight:500;";
+        container.appendChild(tmp);
+        for (const w of words) {
+          tmp.style.fontSize = w.size + "px";
+          tmp.textContent = w.text;
+          const tw = tmp.offsetWidth,
+            th = tmp.offsetHeight || w.size * 1.3;
+          let best = null;
+          for (let i = 0; i < 150; i++) {
+            const cx = tw / 2 + Math.random() * (W - tw);
+            const cy = th / 2 + Math.random() * (H - th);
+            const box = {
+              x1: cx - tw / 2,
+              x2: cx + tw / 2,
+              y1: cy - th / 2,
+              y2: cy + th / 2,
+            };
+            if (!placed.some((p) => overlaps(p, box))) {
+              best = { cx, cy, box };
+              break;
+            }
+          }
+          if (!best) continue;
+          placed.push(best.box);
+          const span = document.createElement("span");
+          span.textContent = w.text;
+          span.style.cssText = `left:${best.cx}px;top:${best.cy}px;font-size:${w.size}px;color:${w.color};`;
+          container.appendChild(span);
+        }
+        container.removeChild(tmp);
+      }
+      window.addEventListener("load", placeWords);
+      window.addEventListener("resize", placeWords);
+
+      /* ── 이미지 업로드 ── */
+      const grid = document.getElementById("img-grid");
+      const fileInput = document.getElementById("file-input");
+      let targetSlot = null;
+
+      function createSlot() {
+        const zone = document.createElement("div");
+        zone.className = "img-upload-zone";
+        zone.innerHTML = `
+    <div class="upload-icon">＋</div>
+    <div class="upload-label">클릭하여 이미지 추가</div>
+    <div class="upload-sub">JPG, PNG, GIF</div>
+  `;
+        zone.addEventListener("click", () => {
+          targetSlot = zone;
+          fileInput.click();
+        });
+        zone.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          zone.classList.add("drag-over");
+        });
+        zone.addEventListener("dragleave", () =>
+          zone.classList.remove("drag-over"),
+        );
+        zone.addEventListener("drop", (e) => {
+          e.preventDefault();
+          zone.classList.remove("drag-over");
+          const file = e.dataTransfer.files[0];
+          if (file && file.type.startsWith("image/")) loadImage(file, zone);
+        });
+        return zone;
+      }
+
+      function loadImage(file, zone) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          zone.innerHTML = `<img src="${e.target.result}" alt="첨부 사진"><button class="remove-btn" title="삭제">×</button>`;
+          zone.querySelector(".remove-btn").addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            const fresh = createSlot();
+            zone.replaceWith(fresh);
+          });
+          zone.onclick = null;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      fileInput.addEventListener("change", () => {
+        if (fileInput.files.length && targetSlot) {
+          loadImage(fileInput.files[0], targetSlot);
+          fileInput.value = "";
+        }
+      });
+
+      document
+        .getElementById("add-slot-btn")
+        .addEventListener("click", () => grid.appendChild(createSlot()));
+
+      for (let i = 0; i < 6; i++) grid.appendChild(createSlot());
+    </script>
+  </body>
+</html>
